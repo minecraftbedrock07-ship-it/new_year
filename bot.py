@@ -39,7 +39,7 @@ from google import genai
 
 # ───────────────────── НАСТРОЙКИ ─────────────────────
 
-TOKEN = os.getenv("BOT_TOKEN", "")
+TOKEN = os.getenv("BOT_TOKEN", "9269484019:AAEZAFQ-BtT0Ncct2Vu9-UiczMrlBD720Hg")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 
 OWNER_ID = 1377920047
