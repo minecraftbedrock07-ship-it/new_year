@@ -129,7 +129,7 @@ async def ask_gemini(prompt: str) -> str:
         # Запускаем синхронный вызов в отдельном потоке, чтобы не блокировать бота
         response = await asyncio.to_thread(
             gemini_client.models.generate_content,
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=full_prompt
         )
         return response.text
@@ -154,7 +154,7 @@ async def generate_digest(messages: list) -> str:
     try:
         response = await asyncio.to_thread(
             gemini_client.models.generate_content,
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=prompt
         )
         return response.text
