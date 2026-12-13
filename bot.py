@@ -39,7 +39,7 @@ from google import genai
 
 # ───────────────────── НАСТРОЙКИ ─────────────────────
 
-TOKEN = os.getenv("BOT_TOKEN", "9269484019:AAEZAFQ-BtT0Ncct2Vu9-UiczMrlBD720Hg")
+TOKEN = os.getenv("BOT_TOKEN", "")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 
 OWNER_ID = 1377920047
@@ -118,7 +118,7 @@ async def get_recent_messages(chat_id: int, hours: int = 2):
 
 async def ask_gemini(prompt: str) -> str:
     if not gemini_client:
-        return "⚠️ Gemini API ключ не настроен."
+        return "⚠️ Gemini API ключ не настроен в переменной окружения GEMINI_API_KEY."
     try:
         system_instruction = (
             "Ты — остроумный, саркастичный, но дружелюбный бот-собеседник в Telegram-чате. "
@@ -126,14 +126,16 @@ async def ask_gemini(prompt: str) -> str:
         )
         full_prompt = f"{system_instruction}\n\nСообщение пользователя: {prompt}"
         
-        response = gemini_client.models.generate_content(
+        # Запускаем синхронный вызов в отдельном потоке, чтобы не блокировать бота
+        response = await asyncio.to_thread(
+            gemini_client.models.generate_content,
             model="gemini-2.5-flash",
-            contents=full_prompt,
+            contents=full_prompt
         )
         return response.text
     except Exception as e:
-        log.exception("Ошибка Gemini API")
-        return "У меня в голове что-то замкнуло, не могу ответить 🤖💫"
+        log.exception(f"Ошибка Gemini API: {e}")
+        return f"⚠️ Ошибка при обращении к Gemini: {e}"
 
 async def generate_digest(messages: list) -> str:
     if not messages:
@@ -150,13 +152,14 @@ async def generate_digest(messages: list) -> str:
     )
     
     try:
-        response = gemini_client.models.generate_content(
+        response = await asyncio.to_thread(
+            gemini_client.models.generate_content,
             model="gemini-2.5-flash",
-            contents=prompt,
+            contents=prompt
         )
         return response.text
     except Exception as e:
-        log.exception("Ошибка генерации дайджеста")
+        log.exception(f"Ошибка генерации дайджеста: {e}")
         return "Пытался проанализировать ваш бред за 2 часа, но мой юмористический модуль сломался. 🤡"
 
 
@@ -401,21 +404,13 @@ def next_midnight(now=None):
 
 async def scheduler(bot: Bot):
     log.info("Планировщик запущен.")
-    
-    # Для демонстрации или проверки можно настроить интервалы.
-    # Здесь мы каждые 2 часа можем запускать генерацию дайджеста, 
-    # а в полночь — новогоднюю рассылку.
-    
     last_digest_time = time.time()
 
     while True:
         now = datetime.now(MSK)
-        
-        # 1. Проверяем наступление полуночи для новогодней рассылки
         target_midnight = next_midnight(now)
         seconds_to_midnight = (target_midnight - now).total_seconds()
 
-        # 2. Каждые 2 часа проверяем необходимость сделать дайджест (7200 секунд)
         if time.time() - last_digest_time >= 7200:
             try:
                 await push_ai_digest(bot)
@@ -423,11 +418,9 @@ async def scheduler(bot: Bot):
                 log.exception("Ошибка в задаче AI-дайджеста")
             last_digest_time = time.time()
 
-        # Спим до следующей ближайшей проверки (например, 1 минута или до полуночи)
         sleep_time = min(60, seconds_to_midnight)
         await asyncio.sleep(max(1, sleep_time))
         
-        # Если наступила полночь (с погрешностью в 5 секунд)
         if abs((datetime.now(MSK) - target_midnight).total_seconds()) < 5:
             try:
                 await push_daily_ny(bot)
