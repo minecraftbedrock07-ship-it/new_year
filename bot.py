@@ -296,10 +296,11 @@ async def handle_all_messages(message: Message, bot: Bot):
 
     # 3. Проверяем, отвечают ли боту реплаем ИЛИ упомянули ли бота
     is_reply_to_bot = message.reply_to_message and message.reply_to_message.from_user.id == bot.id
-    is_mentioned = bot.username and f"@{bot.username}" in text
-
+    # Безопасная проверка упоминания бота
+    bot_user = await bot.get_me()
+    is_mentioned = bot_user.username and f"@{bot_user.username}" in text
     if is_reply_to_bot or is_mentioned:
-        clean_text = text.replace(f"@{bot.username}", "").strip()
+        clean_text = text.replace(f"@{bot_user.username}", "").strip()
         if not clean_text:
             return
 
