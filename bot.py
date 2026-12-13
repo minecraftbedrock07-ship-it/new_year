@@ -1,5 +1,5 @@
 """
-Telegram-бот: обратный отсчёт + ежедневные видео + Gemini AI (разговор и юмористические сводки).
+Telegram-бот: обратный отсчёт + ежедневные видео + Gemini AI (разговор и юмористические сводки в новогоднем стиле).
 
 Установка:
     pip install aiogram aiohttp aiohttp-socks google-genai aiosqlite python-dotenv
@@ -39,7 +39,7 @@ from google import genai
 
 # ───────────────────── НАСТРОЙКИ ─────────────────────
 
-TOKEN = os.getenv("BOT_TOKEN", "")
+TOKEN = os.getenv("BOT_TOKEN", "9269484019:AAEZAFQ-BtT0Ncct2Vu9-UiczMrlBD720Hg")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 
 OWNER_ID = 1377920047
@@ -114,19 +114,20 @@ async def get_recent_messages(chat_id: int, hours: int = 2):
             return await cursor.fetchall()
 
 
-# ───────────────────── GEMINI СЕРВИС ─────────────────
+# ───────────────────── GEMINI СЕРВИС (НОВОГОДНИЙ СТИЛЬ) ─
 
 async def ask_gemini(prompt: str) -> str:
     if not gemini_client:
-        return "⚠️ Gemini API ключ не настроен в переменной окружения GEMINI_API_KEY."
+        return "⚠️ Ой, мешок с подарками полон, а API-ключ Gemini забыли положить в переменные окружения!"
     try:
         system_instruction = (
-            "Ты — остроумный, саркастичный, но дружелюбный бот-собеседник в Telegram-чате. "
-            "Любишь шутить, подкалывать участников, но остаешься интересным собеседником."
+            "Ты — новогодний, остроумный, саркастичный, но по-праздничному безумный бот-собеседник в Telegram-чате. "
+            "Ты помешан на Новом годе, мандаринах, оливье, гирляндах и суете. "
+            "Любишь шутить, подкалывать участников, сыпать новогодними метафорами и праздничным сарказмом, "
+            "но остаешься невероятно интересным и харизматичным собеседником. Отвечай с обилием эмодзи 🎄🎅✨🍊."
         )
-        full_prompt = f"{system_instruction}\n\nСообщение пользователя: {prompt}"
+        full_prompt = f"{system_instruction}\n\nСообщение смертного: {prompt}"
         
-        # Запускаем синхронный вызов в отдельном потоке, чтобы не блокировать бота
         response = await asyncio.to_thread(
             gemini_client.models.generate_content,
             model="gemini-3.5-flash-lite",
@@ -135,20 +136,21 @@ async def ask_gemini(prompt: str) -> str:
         return response.text
     except Exception as e:
         log.exception(f"Ошибка Gemini API: {e}")
-        return f"⚠️ Ошибка при обращении к Gemini: {e}"
+        return "❄️ У меня в гирлянде короткое замыкание от таких вопросов! Попробуй еще раз позже 🤖🎄"
 
 async def generate_digest(messages: list) -> str:
     if not messages:
-        return "За последние 2 часа в чате была абсолютная тишина. Все молчали как рыбы! 😴"
+        return "❄️ За последние 2 часа в чате была тишина, как в сугробе. Все ушли резать оливье! 🥗😴"
     
     chat_log = "\n".join([f"@{msg[0]}: {msg[1]}" for msg in messages])
     
     prompt = (
-        "Вот лог сообщений из группового чата за последние 2 часа:\n"
+        "Вот лог сообщений из новогоднего чата за последние 2 часа:\n"
         f"{chat_log}\n\n"
-        "Сделай краткую, очень смешную, сатирическую и юмористическую сводку того, "
-        "что здесь обсуждали люди. Выдели главные абсурдные моменты, добавь едких "
-        "комментариев от лица искусственного интеллекта. Пиши ярко, с юмором, используя смайлики."
+        "Сделай ультра-смешную, сатирическую и праздничную юмористическую сводку того, "
+        "что здесь происходило. Оцени этот базар сквозь призму подготовки к новому году, "
+        "добавь едких комментариев от лица новогоднего ИИ, который устал следить за смертными. "
+        "Пиши ярко, с праздничным юмором, кучей новогодних эмодзи 🎄🎁🍾 мандаринов и сарказма."
     )
     
     try:
@@ -160,7 +162,7 @@ async def generate_digest(messages: list) -> str:
         return response.text
     except Exception as e:
         log.exception(f"Ошибка генерации дайджеста: {e}")
-        return "Пытался проанализировать ваш бред за 2 часа, но мой юмористический модуль сломался. 🤡"
+        return "🎄 Пытался проанализировать ваш новогодний бред за 2 часа, но мой праздничный процессор расплавился от ёлочного напряжения! 🤡"
 
 
 # ───────────────────── ОТСЧЁТ ────────────────────────
@@ -196,10 +198,10 @@ def countdown_text_by_days(days, now=None):
         left = f"{days} д {hours:02d}:{minutes:02d}:{seconds:02d}"
 
     return (
-        f"🎄 <b>До Нового года {target.year} осталось</b>\n\n"
-        f"🎁 <b>{days} {plural(days, 'день', 'дня', 'дней')}</b>\n\n"
-        f"📅 {target:%d.%m.%Y}\n"
-        f"⏱ {left}"
+        f"🎄✨ <b>До Нового года {target.year} осталось совсем чуть-чуть!</b> 🍾🎅\n\n"
+        f"🎁 <b>{days} {plural(days, 'день', 'дня', 'дней')}</b> до мандаринов и курантов!\n\n"
+        f"📅 Дата: {target:%d.%m.%Y}\n"
+        f"⏱ Время суеты: {left} ⏳🍊"
     )
 
 
@@ -244,7 +246,7 @@ def remember(chat_id, thread_id=None):
         if pair not in known:
             known.add(pair)
             save_chats(known)
-            log.info("Сохранён чат %s, тема %s", chat_id, thread_id)
+            log.info("🎄 Сохранён новогодний чат %s, тема %s", chat_id, thread_id)
     except OSError as exc:
         log.warning("Не удалось сохранить чаты: %s", exc)
 
@@ -280,7 +282,85 @@ async def download_video(day: int):
     return None
 
 
-# ───────────────────── ОБРАБОТКА СООБЩЕНИЙ И AI ────────
+# ───────────────────── ОТПРАВКА ОТСЧЁТА ───────────────
+
+async def send_countdown(message: Message):
+    now = datetime.now(MSK)
+    days = get_days_left(now)
+
+    text = countdown_text_by_days(days, now)
+
+    # Гарантированно и мгновенно отправляем текст
+    await message.answer(text)
+
+    # Пробуем отправить видео параллельно (без зависаний)
+    try:
+        video_path = await download_video(days)
+        if video_path:
+            await message.answer_video(video=FSInputFile(video_path))
+    except Exception:
+        log.exception("Ошибка отправки праздничного видео")
+
+
+# ───────────────────── КОМАНДЫ И ОБРАБОТКА ───────────
+
+@dp.message(Command("start", "days", "ny", "newyear"))
+async def cmd_days(message: Message):
+    log.info(
+        "🎄 Новогодняя команда из чата %s, тема %s",
+        message.chat.id,
+        message.message_thread_id
+    )
+
+    await send_countdown(message)
+
+    remember(
+        message.chat.id,
+        message.message_thread_id
+    )
+
+
+@dp.message(Command("video"))
+async def cmd_video(message: Message):
+    if message.chat.type != "private":
+        await message.answer("🎅 Эту праздничную команду лучше использовать в личных сообщениях, дружище!")
+        return
+
+    if not message.from_user or message.from_user.id != OWNER_ID:
+        await message.answer("🛑 У тебя нет доступа к мешку с секретными видео Деда Мороза!")
+        return
+
+    args = (message.text or "").split()
+    if len(args) > 2:
+        await message.answer("🎁 Использование: /video или /video 16")
+        return
+
+    try:
+        days = int(args[1]) if len(args) == 2 else get_days_left()
+        if days < 0:
+            raise ValueError
+    except ValueError:
+        await message.answer("🎁 Использование: /video или /video 16")
+        return
+
+    await message.answer(f"📦 Распаковываю новогоднее видео {days}.mp4...")
+
+    video_path = await download_video(days)
+
+    if not video_path:
+        await message.answer(f"❄️ Упс! Видео {days}.mp4 не найдено на GitHub-ёлке.")
+        return
+
+    try:
+        await message.answer_video(
+            video=FSInputFile(video_path),
+            caption=f"🎁 Праздничное видео за {days}-й день до Нового года!"
+        )
+        log.info("🎅 Владелец забрал видео %s.mp4", days)
+    except Exception:
+        log.exception("Ошибка отправки видео властью")
+        await message.answer("❌ Ошибка при отправке видео подарка.")
+
 
 @dp.message(F.text)
 async def handle_all_messages(message: Message, bot: Bot):
@@ -290,25 +370,22 @@ async def handle_all_messages(message: Message, bot: Bot):
     username = message.from_user.username or message.from_user.first_name if message.from_user else "Anonym"
     text = message.text
 
-    # 1. Сохраняем в БД для сводок (только если это не команды)
+    # 1. Сохраняем в БД для сводок (исключая команды)
     if not text.startswith("/"):
         await save_message(chat_id, thread_id, user_id, username, text)
 
-    # 2. Если это команда, не отвечаем через ИИ (команды ловятся хендлерами ниже)
+    # 2. Команды пропускаем (их ловят хендлеры выше)
     if text.startswith("/"):
         return
 
-    # 3. Проверяем, личный ли это чат или группа
+    # 3. Проверяем чат (в ЛС отвечаем всегда, в группе — по реплаю или упоминаю)
     is_private = message.chat.type == "private"
 
     if is_private:
-        # В ЛС бот отвечает на любые сообщения
         should_answer = True
         clean_text = text
     else:
-        # В группе бот отвечает ТОЛЬКО если это реплай на его сообщение ИЛИ есть упоминание @бота
         is_reply_to_bot = message.reply_to_message and message.reply_to_message.from_user.id == bot.id
-        
         bot_user = await bot.get_me()
         is_mentioned = bot_user.username and f"@{bot_user.username}" in text
         
@@ -324,16 +401,16 @@ async def handle_all_messages(message: Message, bot: Bot):
 
         await bot.send_chat_action(chat_id=chat_id, action="typing")
         
-        # Получаем ответ от Gemini
+        # Получаем новогодний ответ от Gemini
         ai_reply = await ask_gemini(clean_text)
         
         # Отвечаем
         await message.reply(ai_reply)
 
+
 # ───────────────────── РАССЫЛКА И ДАЙДЖЕСТ ─────────────
 
 async def push_daily_ny(bot: Bot):
-    """Ежедневная рассылка обратного отсчета в полночь"""
     targets = chats()
     if not targets:
         return
@@ -364,16 +441,14 @@ async def push_daily_ny(bot: Bot):
 
 
 async def push_ai_digest(bot: Bot):
-    """Сбор сообщений за последние 2 часа и отправка юмористической сводки в чаты"""
     targets = chats()
     if not targets:
         return
 
     for chat_id, thread_id in targets:
-        # Собираем сообщения за 2 часа
         messages = await get_recent_messages(chat_id, hours=2)
         if not messages:
-            continue  # Если никто не писал, не спамим
+            continue
 
         digest_text = await generate_digest(messages)
         
@@ -384,12 +459,12 @@ async def push_ai_digest(bot: Bot):
         try:
             await bot.send_message(
                 chat_id=chat_id, 
-                text=f"🤖 **Сводка новостей чата за последние 2 часа:**\n\n{digest_text}", 
+                text=f"🎄🎅 **Праздничный дайджест чата за последние 2 часа:**\n\n{digest_text}", 
                 parse_mode="Markdown",
                 **extra
             )
         except Exception:
-            log.exception("Ошибка отправки AI-дайджеста в чат %s", chat_id)
+            log.exception("Ошибка отправки новогоднего дайджеста в чат %s", chat_id)
 
 
 # ───────────────────── РАСПИСАНИЕ ────────────────────
@@ -403,7 +478,7 @@ def next_midnight(now=None):
 
 
 async def scheduler(bot: Bot):
-    log.info("Планировщик запущен.")
+    log.info("🎄 Новогодний планировщик запущен.")
     last_digest_time = time.time()
 
     while True:
@@ -411,11 +486,12 @@ async def scheduler(bot: Bot):
         target_midnight = next_midnight(now)
         seconds_to_midnight = (target_midnight - now).total_seconds()
 
+        # Каждые 2 часа отправляем юмористический дайджест
         if time.time() - last_digest_time >= 7200:
             try:
                 await push_ai_digest(bot)
             except Exception:
-                log.exception("Ошибка в задаче AI-дайджеста")
+                log.exception("Ошибка в задаче праздничного дайджеста")
             last_digest_time = time.time()
 
         sleep_time = min(60, seconds_to_midnight)
@@ -425,7 +501,7 @@ async def scheduler(bot: Bot):
             try:
                 await push_daily_ny(bot)
             except Exception:
-                log.exception("Ошибка новогодней рассылки")
+                log.exception("Ошибка полуночной новогодней рассылки")
 
 
 # ───────────────────── ПОДКЛЮЧЕНИЕ ───────────────────
@@ -462,7 +538,7 @@ async def connect():
         )
         try:
             me = await bot.get_me()
-            log.info("Подключился как @%s", me.username)
+            log.info("🎄 Подключился как @%s", me.username)
             return bot
         except TelegramUnauthorizedError:
             await bot.session.close()
@@ -477,21 +553,20 @@ async def connect():
 # ───────────────────── ЗАПУСК ────────────────────────
 
 async def main():
-    # Инициализируем локальную БД для сообщений
     await init_db()
 
     bot = await connect()
 
     try:
         await bot.set_my_commands([
-            BotCommand(command="start", description="Запустить бота"),
-            BotCommand(command="days", description="Сколько дней до Нового года"),
-            BotCommand(command="video", description="Запросить видео (владелец)")
+            BotCommand(command="start", description="🎄 Запустить новогодний отсчёт"),
+            BotCommand(command="days", description="⏳ Сколько до Нового года"),
+            BotCommand(command="video", description="🎁 Запросить видео (владелец)")
         ])
 
         await bot.delete_webhook(drop_pending_updates=True)
 
-        log.info("Бот запущен. Видео берутся с GitHub, Gemini API подключен.")
+        log.info("🎅 Новогодний бот запущен и готов раздавать праздничное настроение!")
 
         scheduler_task = asyncio.create_task(scheduler(bot))
 
@@ -511,4 +586,4 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        log.info("Бот остановлен.")
+        log.info("🎄 Новогодний бот остановлен.")
