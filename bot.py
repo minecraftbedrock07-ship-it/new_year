@@ -287,20 +287,35 @@ async def handle_all_messages(message: Message, bot: Bot):
     username = message.from_user.username or message.from_user.first_name if message.from_user else "Anonym"
     text = message.text
 
-    # 1. Сохраняем в БД для сводок
-    await save_message(chat_id, thread_id, user_id, username, text)
+    # 1. Сохраняем в БД для сводок (только если это не команды)
+    if not text.startswith("/"):
+        await save_message(chat_id, thread_id, user_id, username, text)
 
-    # 2. Если это команда (начинается с /), aiogram сам перенаправит в другие хендлеры
+    # 2. Если это команда, не отвечаем через ИИ (команды ловятся хендлерами ниже)
     if text.startswith("/"):
         return
 
-    # 3. Проверяем, отвечают ли боту реплаем ИЛИ упомянули ли бота
-    is_reply_to_bot = message.reply_to_message and message.reply_to_message.from_user.id == bot.id
-    # Безопасная проверка упоминания бота
-    bot_user = await bot.get_me()
-    is_mentioned = bot_user.username and f"@{bot_user.username}" in text
-    if is_reply_to_bot or is_mentioned:
-        clean_text = text.replace(f"@{bot_user.username}", "").strip()
+    # 3. Проверяем, личный ли это чат или группа
+    is_private = message.chat.type == "private"
+
+    if is_private:
+        # В ЛС бот отвечает на любые сообщения
+        should_answer = True
+        clean_text = text
+    else:
+        # В группе бот отвечает ТОЛЬКО если это реплай на его сообщение ИЛИ есть упоминание @бота
+        is_reply_to_bot = message.reply_to_message and message.reply_to_message.from_user.id == bot.id
+        
+        bot_user = await bot.get_me()
+        is_mentioned = bot_user.username and f"@{bot_user.username}" in text
+        
+        should_answer = is_reply_to_bot or is_mentioned
+        
+        clean_text = text
+        if is_mentioned and bot_user.username:
+            clean_text = clean_text.replace(f"@{bot_user.username}", "").strip()
+
+    if should_answer:
         if not clean_text:
             return
 
@@ -309,69 +324,8 @@ async def handle_all_messages(message: Message, bot: Bot):
         # Получаем ответ от Gemini
         ai_reply = await ask_gemini(clean_text)
         
-        # Отвечаем реплаем
+        # Отвечаем
         await message.reply(ai_reply)
-
-
-# ───────────────────── КОМАНДЫ ───────────────────────
-
-@dp.message(Command("start", "days", "ny", "newyear"))
-async def cmd_days(message: Message):
-    now = datetime.now(MSK)
-    days = get_days_left(now)
-    text = countdown_text_by_days(days, now)
-
-    await message.answer(text)
-
-    video_path = await download_video(days)
-    if video_path:
-        try:
-            await message.answer_video(video=FSInputFile(video_path))
-        except Exception:
-            log.exception("Ошибка отправки видео")
-
-    remember(message.chat.id, message.message_thread_id)
-
-
-@dp.message(Command("video"))
-async def cmd_video(message: Message):
-    if message.chat.type != "private":
-        await message.answer("Используй команду в личных сообщениях.")
-        return
-
-    if not message.from_user or message.from_user.id != OWNER_ID:
-        await message.answer("У тебя нет доступа к этой команде.")
-        return
-
-    args = (message.text or "").split()
-    if len(args) > 2:
-        await message.answer("Использование: /video или /video 47")
-        return
-
-    try:
-        days = int(args[1]) if len(args) == 2 else get_days_left()
-        if days < 0:
-            raise ValueError
-    except ValueError:
-        await message.answer("Использование: /video или /video 47")
-        return
-
-    await message.answer(f"Загружаю видео {days}.mp4...")
-    video_path = await download_video(days)
-
-    if not video_path:
-        await message.answer(f"Видео {days}.mp4 не найдено на GitHub.")
-        return
-
-    try:
-        await message.answer_video(
-            video=FSInputFile(video_path),
-            caption=f"Видео за {days}-й день"
-        )
-    except Exception:
-        log.exception("Ошибка отправки видео")
-        await message.answer("Не удалось отправить видео.")
-
 
 # ───────────────────── РАССЫЛКА И ДАЙДЖЕСТ ─────────────
 
